@@ -18,7 +18,21 @@ Los dos defectos de mayor prioridad (01 y 02) eran **invisibles** para las prueb
 
 El defecto 03 lo reveló cambiar una aserción de **existencia** (`existsById`) por una de **relectura** (`findById` y comparar campo a campo). Verificar que "algo quedó" no es lo mismo que verificar que "quedó lo correcto".
 
-El defecto 05 no lo vio ninguna prueba: lo vio **leer el reporte**. El build decía `BUILD SUCCESS` y las seis pruebas contra PostgreSQL aparecían como `Skipped` con un tiempo de 0,006 s, mientras `docker version` funcionaba sin problema en la misma terminal. Es el hallazgo más incómodo de los cinco, porque el fallo no estaba en el código sino en el mecanismo pensado para protegernos: el `@EnabledIf` que omite la clase cuando no hay Docker convierte cualquier error —un socket que no se encuentra, un cliente con la API obsoleta, un contenedor auxiliar que no arranca— en el mismo mensaje inocuo. Detrás había tres causas encadenadas, y ninguna era "no hay Docker".
+El defecto 05 no lo vio ninguna prueba: lo vio **leer el reporte**. El build terminaba en `BUILD SUCCESS` y las seis pruebas contra PostgreSQL aparecían omitidas con un tiempo de 0,006 s — ni siquiera lo había intentado:
+
+![Salida de Maven: Tests run 6, Skipped 6, tiempo 0,006 s, y BUILD SUCCESS](img/defecto05-omitidas-falso-verde.png)
+
+Lo desconcertante es que Docker estaba funcionando perfectamente en esa misma terminal, cliente y servidor respondiendo, y `hello-world` corriendo sin problema:
+
+![docker version mostrando bloques Client y Server, y docker run hello-world ejecutándose correctamente](img/defecto05-docker-funciona.png)
+
+El fallo real solo salió a la superficie al desactivar Ryuk, que era lo que lo estaba tapando. Recién ahí apareció el mensaje que lo explicaba todo:
+
+![Excepción BadRequestException: client version 1.32 is too old. Minimum supported API version is 1.40](img/defecto05-api-obsoleta.png)
+
+El cliente de Docker que Testcontainers lleva empaquetado negocia la API 1.32; Docker Engine 29 exige como mínimo la 1.40 y devuelve un 400.
+
+Es el hallazgo más incómodo de los cinco, porque el fallo no estaba en el código sino en el mecanismo pensado para protegernos. El `@EnabledIf` que omite la clase cuando no hay Docker convierte **cualquier** error —un socket que no se encuentra, un cliente con la API obsoleta, un contenedor auxiliar que no arranca— en el mismo mensaje inocuo. Detrás había tres causas encadenadas, y ninguna era "no hay Docker".
 
 ## Por qué el 03 se deja abierto
 

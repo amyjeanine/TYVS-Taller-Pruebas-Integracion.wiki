@@ -42,22 +42,62 @@ void sinVotante902() throws Exception {
 
 ## Demostración de que detecta una ruptura
 
-Pasos (actividad "Compruébelo usted mismo"):
+El experimento es el que propone el enunciado: hacer que la Registraduría devuelva JSON en vez de texto plano, sin tocar nada más.
 
-1. `mvn clean verify` → todo verde, incluidas las 3 interacciones en `RegistraduriaProviderPactIT`.
-2. En `RegistryController.register`, cambiar `return r.name();` por `return "{\"resultado\":\"" + r.name() + "\"}";`.
-3. `mvn verify` de nuevo.
+1. `mvn clean verify` → todo verde, 59 pruebas, las 3 interacciones del pacto verificadas.
+2. En `RegistryController.register`, cambiar `return r.name();` por:
 
-Resultado esperado: `RegistryControllerIT` falla en sus aserciones de cuerpo (porque compara con `"VALID"`), pero si el desarrollador "arregla" esas aserciones para que esperen el JSON, la prueba de sistema vuelve a verde… y **la verificación del pacto sigue fallando**, porque el consumidor no cambió:
-
-```text
-1) Verifying a pact between certificados and registraduria - un registro de votante valido
-    1.1) body: $ Expected body 'VALID' to match '{"resultado":"VALID"}' ...
+```java
+return "{\"resultado\":\"" + r.name() + "\"}";
 ```
 
-> Pendiente de adjuntar: captura de la salida real del paso 3 y del paso 4 (revertir y volver a verde).
+3. `mvn verify` de nuevo.
 
-4. Revertir el cambio y confirmar que vuelve a verde.
+### Resultado
+
+`Tests run: 38, Failures: 10, Errors: 0` — y esos 10 fallos no son todos iguales.
+
+**Las 3 interacciones del pacto fallan:**
+
+```text
+[ERROR] RegistraduriaProviderPactIT.verificarPacto:67 certificados - Upon un registro de votante valido
+1) Verifying a pact between certificados and registraduria - un registro de votante valido has a matching body
+   1.1) body: / Expected body 'VALID' to match '{"resultado":"VALID"}' using equality but did not match
+
+[ERROR] RegistraduriaProviderPactIT.verificarPacto:67 certificados - Upon un registro de votante menor de edad
+   1.1) body: / Expected body 'UNDERAGE' to match '{"resultado":"UNDERAGE"}' using equality but did not match
+
+[ERROR] RegistraduriaProviderPactIT.verificarPacto:67 certificados - Upon un registro de votante repetido
+   1.1) body: / Expected body 'DUPLICATED' to match '{"resultado":"DUPLICATED"}' using equality but did not match
+```
+
+**Y 7 pruebas de sistema también:**
+
+```text
+[ERROR] RegistryControllerIT.shouldRegisterValidPerson:74 expected:<[VALID]> but was:<[{"resultado":"VALID"}]>
+[ERROR] RegistryControllerIT.shouldReturnDeadWhenPersonIsNotAlive:107 expected:<[DEAD]> but was:<[{"resultado":"DEAD"}]>
+[ERROR] RegistryControllerIT.shouldReturnDuplicatedWhenIdAlreadyRegistered:81 ...
+[ERROR] RegistryControllerIT.shouldReturnInvalidAgeWhenAgeExceedsMaximum:125 ...
+[ERROR] RegistryControllerIT.shouldReturnInvalidAgeWhenAgeIsNegative:116 ...
+[ERROR] RegistryControllerIT.shouldReturnInvalidWhenIdIsNotPositive:134 ...
+[ERROR] RegistryControllerIT.shouldReturnUnderageWhenPersonIsMinor:98 ...
+```
+
+![Salida de Maven con los 10 fallos: 3 del pacto y 7 de las pruebas de sistema](img/pact-ruptura.png)
+
+4. Revertir el cambio y `mvn verify` → vuelve a verde.
+
+![Salida de Maven tras revertir: 38 pruebas, 0 fallos, 0 omitidas, BUILD SUCCESS](img/pact-verde.png)
+
+### Lo que realmente demuestra el experimento
+
+A primera vista los 10 fallos parecen decir lo mismo, y la conclusión fácil sería que las pruebas de sistema ya bastaban. No es así, y la diferencia está en **quién puede hacer callar cada fallo**.
+
+Las 7 de `RegistryControllerIT` las escribió el mismo equipo que acaba de cambiar el controlador. Volverlas verdes cuesta dos minutos: se actualizan las aserciones para que esperen `{"resultado":"VALID"}` y listo. Es lo natural, además — al cambiar deliberadamente el formato, actualizar las pruebas propias se siente como parte del trabajo. Hecho eso, **el build vuelve a verde con el contrato roto**, y el servicio de certificados se entera en producción.
+
+Las 3 del pacto no se pueden arreglar así. Esas expectativas las escribió el **consumidor**, viven en `target/pacts/certificados-registraduria.json` y describen lo que otro equipo necesita recibir. El desarrollador del proveedor no tiene ninguna forma legítima de silenciarlas: o negocia el cambio con el consumidor y este publica un pacto nuevo, o el pipeline sigue en rojo.
+
+Esa es toda la diferencia entre una prueba que verifica al proveedor **contra sí mismo** y una que lo verifica **contra lo que otros esperan de él**.
 
 ## Actividad 2: renombrar `id` → `documento` solo en el consumidor
 

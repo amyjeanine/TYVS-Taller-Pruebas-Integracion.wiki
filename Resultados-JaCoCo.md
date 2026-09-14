@@ -34,34 +34,46 @@ cd registraduria
 
 ## Resultados
 
-Ejecución: `mvn clean verify` (sin Docker, por lo que las 6 pruebas de `RegistryRepositoryPostgresIT` quedaron omitidas).
-Pruebas: **21** unitarias (Surefire) + **38** de integración y sistema (Failsafe), 0 fallos.
+Ejecución: `mvn clean verify` con Docker Desktop corriendo.
+Pruebas: **21** unitarias (Surefire) + **38** de integración y sistema (Failsafe). **0 fallos, 0 errores, 0 omitidas.**
 
-> Pendiente de adjuntar: capturas de los tres reportes y del detalle de `application.usecase` y `delivery.rest` en el reporte global.
+### El reporte global
+
+![Reporte global de JaCoCo: 92 % de instrucciones, 70 % de ramas](img/jacoco-global.png)
+
+### Los dos reportes parciales, para comparar
+
+Solo unitarias (Surefire) — **45 %**, con `delivery.rest` y `config` en 0 %:
+
+![Reporte de JaCoCo de las pruebas unitarias: 45 %](img/jacoco-unitarias.png)
+
+Solo integración y sistema (Failsafe) — **76 %**, con `certificados` en 0 %:
+
+![Reporte de JaCoCo de las pruebas de integración y sistema: 76 %](img/jacoco-integracion.png)
 
 ### Cobertura de instrucciones por paquete
 
-| Paquete | Unitarias (`jacoco`) | Integración + sistema (`jacoco-it`) | **Global (`jacoco-merged`)** |
-|---|---|---|---|
-| `registry.delivery.rest` | 0 % | 100 % | **100 %** |
-| `registry.config` | 0 % | 100 % | **100 %** |
-| `registry.application.usecase` | 100 % | 97 % | **100 %** |
-| `certificados` | 100 % | 0 % | **100 %** |
-| `registry.domain.model` | 96 % | 96 % | **96 %** |
-| `registry.infrastructure.persistence` | 9 % | 89 % | **89 %** |
-| `registry.domain.model.rq` (`PersonDTO`) | 0 % | 67 % | **67 %** |
-| `registry` (`RegistryApplication`) | 0 % | 37 % | **37 %** |
-| `registry.application.port.out` | (interfaz, sin instrucciones) | — | — |
-| **TOTAL** | **45 %** | **76 %** | **92 %** (47 de 596 instrucciones sin cubrir) |
+| Paquete | Instrucciones | Ramas |
+|---|---|---|
+| `registry.delivery.rest` | **100 %** | n/a |
+| `registry.config` | **100 %** | n/a |
+| `registry.application.usecase` | **100 %** | **100 %** |
+| `certificados` | **100 %** | **100 %** |
+| `registry.domain.model` | 96 % | n/a |
+| `registry.infrastructure.persistence` | 91 % | 12 % |
+| `registry.domain.model.rq` (`PersonDTO`) | 67 % | n/a |
+| `registry` (`RegistryApplication`) | 37 % | n/a |
+| `registry.application.port.out` | (interfaz, sin instrucciones) | — |
+| **TOTAL** | **92 %** (42 de 596 sin cubrir) | **70 %** (7 de 24) |
 
-Cobertura de **ramas** en el reporte global: **70 %** (7 de 24 sin cubrir).
+Para comparar, los mismos totales medidos por separado: **45 %** solo con las unitarias y **76 %** solo con las de integración y sistema.
 
 ### Contra la rúbrica
 
 | Requisito | Obtenido | |
 |---|---|---|
 | ≥ 80 % global | **92 %** | cumple |
-| ≥ 70 % en `application` | **100 %** (ramas 100 %) | cumple |
+| ≥ 70 % en `application` | **100 %**, ramas **100 %** | cumple |
 | ≥ 70 % en `delivery` | **100 %** | cumple |
 
 ### Por qué el reporte global no es opcional
@@ -89,12 +101,13 @@ Leer cualquiera de los dos por su cuenta habría dado 45 % o 76 % y habría llev
 
 ## Qué no se cubre y por qué
 
-Son 47 instrucciones de 596. Repartidas así:
+Son 42 instrucciones de 596. Repartidas así:
 
 - **`RegistryApplication` (37 %)** — el método `main` no lo llama ninguna prueba. `@SpringBootTest` arranca el contexto de Spring directamente, sin pasar por `main`; lo que sí queda cubierto es la clase anotada con `@SpringBootApplication`, que es lo que Spring lee. Cubrir `main` exigiría arrancar la aplicación "de verdad" en un puerto fijo, lo que no añade nada frente a las pruebas de sistema y puede chocar con un 8080 ocupado.
 - **`PersonDTO` (67 %)** — lo que falta es el constructor de cinco argumentos, que el código de producción no usa: Jackson deserializa con el constructor vacío y los setters. Se conservó porque viene del enunciado, pero es candidato a eliminarse por el criterio de "código redundante" de la rúbrica.
 - **`RegistryRecord`, en `domain.model` (96 %)** — un getter sin usar.
-- **`RegistryRepository` (89 % de instrucciones, pero solo 12 % de ramas)** — el hueco importante, y tiene una causa concreta: las ramas de error (el `catch` con `rollback` en `save`, el `Optional.empty()` de `findById`) solo se recorren cuando el `INSERT` falla de verdad contra la base de datos. Esa prueba existe — `RegistryRepositoryPostgresIT.shouldRejectOversizedName` — pero **requiere Docker**, y en la ejecución de esta medición las 6 pruebas de Testcontainers quedaron omitidas. Ejecutando con Docker levantado, esa cobertura de ramas sube.
+- **`RegistryRepository` (91 % de instrucciones, pero solo 12 % de ramas)** — el hueco que queda, y es el más interesante de analizar. Las instrucciones están casi todas cubiertas porque el camino feliz se recorre una y otra vez; las ramas no, porque son **caminos de error**: el `catch` con `rollback` de `save`, el `Optional.empty()` de `findById` cuando no hay fila, el `prev` del `autoCommit`. Provocar cada uno exige que la base de datos falle de una forma concreta en un momento concreto, y eso es difícil incluso teniendo PostgreSQL real: `shouldRejectOversizedName` fuerza un fallo de `INSERT`, pero no cubre las demás.
+  Es, en el fondo, el mismo argumento del taller visto desde la cobertura: para las rutas de error de la infraestructura el doble de prueba no es un lujo sino la única herramienta práctica. `RegistryControllerPersistenceFailureIT` cubre ese camino de punta a punta precisamente con un `@MockBean`, porque no hay forma razonable de tumbar una base de datos real a voluntad.
 
 Es decir: el único hueco real de la medición no es código sin probar, sino **pruebas que existen y no se ejecutaron por falta de infraestructura**. En el pipeline de CI, donde los runners de GitHub sí traen Docker, esas seis pruebas corren siempre.
 

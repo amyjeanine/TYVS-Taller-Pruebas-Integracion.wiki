@@ -76,7 +76,9 @@ Container is started (JDBC URL: jdbc:postgresql://localhost:52945/registraduria)
 
 Nueve segundos de descarga de la imagen (solo la primera vez; después queda en caché local) y algo más de tres en arrancar el motor. Las seis pruebas, una vez que hay base de datos, tardan lo mismo que sus equivalentes en H2.
 
-> Pendiente de adjuntar: captura de la terminal con este bloque.
+![Terminal: descarga de la imagen, arranque del contenedor y las 6 pruebas en verde](img/testcontainers-ejecucion.png)
+
+En ejecuciones posteriores, con la imagen ya en caché local, la clase baja a **16,5 s**: se ahorra la descarga y solo queda el arranque del motor.
 
 Eso es lo que cuesta la fidelidad, y explica la regla práctica: H2 para el ciclo rápido mientras se desarrolla —donde treinta segundos por cada cambio serían insoportables— y Testcontainers antes de integrar y en CI, donde nadie está esperando frente a la pantalla.
 
@@ -88,7 +90,9 @@ La imagen se lee de la propiedad `postgres.image`, así que no hay que tocar có
 mvn clean verify -Dpostgres.image=postgres:13-alpine
 ```
 
-> Pendiente de adjuntar: resultado con `postgres:13-alpine`. Se espera que las seis pruebas sigan pasando: el SQL del proyecto es básico (`CREATE TABLE`, `INSERT`, `SELECT`, `DELETE`) y no depende de nada que haya cambiado entre PostgreSQL 13 y 16. Como la imagen no está en caché, la primera ejecución vuelve a descargar (~100 MB).
+Se espera que las seis pruebas sigan pasando: el SQL del proyecto es básico (`CREATE TABLE`, `INSERT`, `SELECT`, `DELETE`) y no depende de nada que haya cambiado entre PostgreSQL 13 y 16. Como la imagen no está en caché, la primera ejecución vuelve a descargar (~100 MB).
+
+![Salida de mvn clean verify con -Dpostgres.image=postgres:13-alpine: BUILD SUCCESS, 38 pruebas en total, 6 de ellas contra el contenedor postgres:13-alpine](img/testcontainers-postgres13-alpine.png)
 
 Que se pueda **fijar** la versión exacta es el punto: en producción hay una versión concreta de PostgreSQL, y con Testcontainers las pruebas corren contra esa misma versión, no contra "una base de datos parecida".
 

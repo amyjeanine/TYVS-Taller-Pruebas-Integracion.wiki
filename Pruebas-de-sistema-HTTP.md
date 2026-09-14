@@ -62,10 +62,18 @@ Se agregaron `@NotBlank` a `name` y `@NotNull` a `gender`, `@Valid` en el parám
 Las reglas de `id` y `age` se dejaron a propósito en el dominio (`Registry`) y no en el DTO: si se movieran a `@Positive`/`@Min`/`@Max`, `INVALID` e `INVALID_AGE` pasarían a ser 422 y se rompería el contrato con `certificados`.
 
 ## Evidencias de ejecución
-<img width="959" height="337" alt="0" src="https://github.com/user-attachments/assets/5d627264-2c7b-4096-986a-3f8c64b158f0" />
-<img width="958" height="181" alt="1" src="https://github.com/user-attachments/assets/02608927-b82c-4180-b996-03ff3dbe8445" />
 
+![Salida de mvn clean verify: contenedor de PostgreSQL arriba y 38 pruebas de integración y sistema en verde](img/build-completo.png)
 
+Ejecución completa de `mvn clean verify`: las 16 pruebas de esta página corren dentro de esas 38, junto a las de H2, Testcontainers y el pacto.
+
+Respuestas obtenidas con `curl` contra la aplicación en ejecución:
+
+![curl VALID, luego DUPLICATED, luego 422 VALIDATION_ERROR: gender](img/curl-valid-duplicated-422.png)
+
+![curl con gender inválido: 400 INVALID_INPUT](img/curl-400-invalid-input.png)
+
+Comandos usados:
 
 ```bash
 # arrancar la aplicación
