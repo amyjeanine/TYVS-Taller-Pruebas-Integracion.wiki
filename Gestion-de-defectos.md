@@ -32,7 +32,7 @@ El fallo real solo salió a la superficie al desactivar Ryuk, que era lo que lo 
 
 El cliente de Docker que Testcontainers lleva empaquetado negocia la API 1.32; Docker Engine 29 exige como mínimo la 1.40 y devuelve un 400.
 
-Es el hallazgo más incómodo de los cinco, porque el fallo no estaba en el código sino en el mecanismo pensado para protegernos. El `@EnabledIf` que omite la clase cuando no hay Docker convierte **cualquier** error —un socket que no se encuentra, un cliente con la API obsoleta, un contenedor auxiliar que no arranca— en el mismo mensaje inocuo. Detrás había tres causas encadenadas, y ninguna era "no hay Docker".
+Es el hallazgo más incómodo de los cinco, porque el fallo no estaba en el código sino en el mecanismo pensado para protegernos. El `@EnabledIf` que omite la clase cuando no hay Docker convierte **cualquier** error, un socket que no se encuentra, un cliente con la API obsoleta, un contenedor auxiliar que no arranca, en el mismo mensaje inocuo. Detrás había tres causas encadenadas, y ninguna era "no hay Docker".
 
 ## Por qué el 03 se deja abierto
 
