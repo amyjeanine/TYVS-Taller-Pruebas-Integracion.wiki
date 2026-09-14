@@ -22,11 +22,11 @@ Solo `VALID` produce una fila en la tabla `registry`. Un segundo servicio, **cer
 
 Probar el mismo caso de uso desde cinco fronteras distintas y entender qué ve cada una:
 
-1. **Unitaria con mock** (`RegistryWithMockTest`) — la lógica del caso de uso, sin base de datos.
-2. **Integración con H2** (`RegistryIT`) — caso de uso + repositorio JDBC real, en memoria.
+1. **Unitaria con mock** (`RegistryWithMockTest`): la lógica del caso de uso, sin base de datos.
+2. **Integración con H2** (`RegistryIT`): caso de uso + repositorio JDBC real, en memoria.
 3. **Integración con PostgreSQL real** (`RegistryRepositoryPostgresIT`) — mismo código, motor de producción en Docker.
-4. **Sistema por HTTP** (`RegistryControllerIT`) — la aplicación completa, como la ve un cliente.
-5. **Contrato** (`CertificadoServicePactTest` / `RegistraduriaProviderPactIT`) — lo que el consumidor espera del proveedor.
+4. **Sistema por HTTP** (`RegistryControllerIT`): la aplicación completa, como la ve un cliente.
+5. **Contrato** (`CertificadoServicePactTest` / `RegistraduriaProviderPactIT`): lo que el consumidor espera del proveedor.
 
 ## Cómo ejecutar
 
@@ -60,8 +60,8 @@ Docker solo hace falta para `RegistryRepositoryPostgresIT`; sin Docker esa clase
 
 ## Código principal
 
-- [`Registry.java`](../blob/main/registraduria/src/main/java/edu/unisabana/tyvs/registry/application/usecase/Registry.java) — caso de uso
-- [`RegistryRepository.java`](../blob/main/registraduria/src/main/java/edu/unisabana/tyvs/registry/infrastructure/persistence/RegistryRepository.java) — adaptador JDBC
-- [`RegistryController.java`](../blob/main/registraduria/src/main/java/edu/unisabana/tyvs/registry/delivery/rest/RegistryController.java) — adaptador HTTP
-- [`RegistryExceptionHandler.java`](../blob/main/registraduria/src/main/java/edu/unisabana/tyvs/registry/delivery/rest/RegistryExceptionHandler.java) — traducción de excepciones a códigos HTTP
-- [`defectos.md`](../blob/main/defectos.md) — registro de defectos
+- [`Registry.java`](../blob/main/registraduria/src/main/java/edu/unisabana/tyvs/registry/application/usecase/Registry.java): caso de uso
+- [`RegistryRepository.java`](../blob/main/registraduria/src/main/java/edu/unisabana/tyvs/registry/infrastructure/persistence/RegistryRepository.java): adaptador JDBC
+- [`RegistryController.java`](../blob/main/registraduria/src/main/java/edu/unisabana/tyvs/registry/delivery/rest/RegistryController.java) : adaptador HTTP
+- [`RegistryExceptionHandler.java`](../blob/main/registraduria/src/main/java/edu/unisabana/tyvs/registry/delivery/rest/RegistryExceptionHandler.java): traducción de excepciones a códigos HTTP
+- [`defectos.md`](../blob/main/defectos.md): registro de defectos
