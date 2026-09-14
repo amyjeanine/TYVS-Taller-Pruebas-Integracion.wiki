@@ -55,7 +55,7 @@ return "{\"resultado\":\"" + r.name() + "\"}";
 
 ### Resultado
 
-`Tests run: 38, Failures: 10, Errors: 0` — y esos 10 fallos no son todos iguales.
+`Tests run: 38, Failures: 10, Errors: 0`: y esos 10 fallos no son todos iguales.
 
 **Las 3 interacciones del pacto fallan:**
 
