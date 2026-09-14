@@ -43,11 +43,11 @@ Pruebas: **21** unitarias (Surefire) + **38** de integración y sistema (Failsaf
 
 ### Los dos reportes parciales, para comparar
 
-Solo unitarias (Surefire) — **45 %**, con `delivery.rest` y `config` en 0 %:
+Solo unitarias (Surefire): **45 %**, con `delivery.rest` y `config` en 0 %:
 
 ![Reporte de JaCoCo de las pruebas unitarias: 45 %](img/jacoco-unitarias.png)
 
-Solo integración y sistema (Failsafe) — **76 %**, con `certificados` en 0 %:
+Solo integración y sistema (Failsafe): **76 %**, con `certificados` en 0 %:
 
 ![Reporte de JaCoCo de las pruebas de integración y sistema: 76 %](img/jacoco-integracion.png)
 
@@ -103,10 +103,10 @@ Leer cualquiera de los dos por su cuenta habría dado 45 % o 76 % y habría llev
 
 Son 42 instrucciones de 596. Repartidas así:
 
-- **`RegistryApplication` (37 %)** — el método `main` no lo llama ninguna prueba. `@SpringBootTest` arranca el contexto de Spring directamente, sin pasar por `main`; lo que sí queda cubierto es la clase anotada con `@SpringBootApplication`, que es lo que Spring lee. Cubrir `main` exigiría arrancar la aplicación "de verdad" en un puerto fijo, lo que no añade nada frente a las pruebas de sistema y puede chocar con un 8080 ocupado.
-- **`PersonDTO` (67 %)** — lo que falta es el constructor de cinco argumentos, que el código de producción no usa: Jackson deserializa con el constructor vacío y los setters. Se conservó porque viene del enunciado, pero es candidato a eliminarse por el criterio de "código redundante" de la rúbrica.
-- **`RegistryRecord`, en `domain.model` (96 %)** — un getter sin usar.
-- **`RegistryRepository` (91 % de instrucciones, pero solo 12 % de ramas)** — el hueco que queda, y es el más interesante de analizar. Las instrucciones están casi todas cubiertas porque el camino feliz se recorre una y otra vez; las ramas no, porque son **caminos de error**: el `catch` con `rollback` de `save`, el `Optional.empty()` de `findById` cuando no hay fila, el `prev` del `autoCommit`. Provocar cada uno exige que la base de datos falle de una forma concreta en un momento concreto, y eso es difícil incluso teniendo PostgreSQL real: `shouldRejectOversizedName` fuerza un fallo de `INSERT`, pero no cubre las demás.
+- **`RegistryApplication` (37 %)**: el método `main` no lo llama ninguna prueba. `@SpringBootTest` arranca el contexto de Spring directamente, sin pasar por `main`; lo que sí queda cubierto es la clase anotada con `@SpringBootApplication`, que es lo que Spring lee. Cubrir `main` exigiría arrancar la aplicación "de verdad" en un puerto fijo, lo que no añade nada frente a las pruebas de sistema y puede chocar con un 8080 ocupado.
+- **`PersonDTO` (67 %)**: lo que falta es el constructor de cinco argumentos, que el código de producción no usa: Jackson deserializa con el constructor vacío y los setters. Se conservó porque viene del enunciado, pero es candidato a eliminarse por el criterio de "código redundante" de la rúbrica.
+- **`RegistryRecord`, en `domain.model` (96 %)**: un getter sin usar.
+- **`RegistryRepository` (91 % de instrucciones, pero solo 12 % de ramas)**: el hueco que queda, y es el más interesante de analizar. Las instrucciones están casi todas cubiertas porque el camino feliz se recorre una y otra vez; las ramas no, porque son **caminos de error**: el `catch` con `rollback` de `save`, el `Optional.empty()` de `findById` cuando no hay fila, el `prev` del `autoCommit`. Provocar cada uno exige que la base de datos falle de una forma concreta en un momento concreto, y eso es difícil incluso teniendo PostgreSQL real: `shouldRejectOversizedName` fuerza un fallo de `INSERT`, pero no cubre las demás.
   Es, en el fondo, el mismo argumento del taller visto desde la cobertura: para las rutas de error de la infraestructura el doble de prueba no es un lujo sino la única herramienta práctica. `RegistryControllerPersistenceFailureIT` cubre ese camino de punta a punta precisamente con un `@MockBean`, porque no hay forma razonable de tumbar una base de datos real a voluntad.
 
 Es decir: el único hueco real de la medición no es código sin probar, sino **pruebas que existen y no se ejecutaron por falta de infraestructura**. En el pipeline de CI, donde los runners de GitHub sí traen Docker, esas seis pruebas corren siempre.
