@@ -62,8 +62,10 @@ Se agregaron `@NotBlank` a `name` y `@NotNull` a `gender`, `@Valid` en el parám
 Las reglas de `id` y `age` se dejaron a propósito en el dominio (`Registry`) y no en el DTO: si se movieran a `@Positive`/`@Min`/`@Max`, `INVALID` e `INVALID_AGE` pasarían a ser 422 y se rompería el contrato con `certificados`.
 
 ## Evidencias de ejecución
+<img width="959" height="337" alt="0" src="https://github.com/user-attachments/assets/5d627264-2c7b-4096-986a-3f8c64b158f0" />
+<img width="958" height="181" alt="1" src="https://github.com/user-attachments/assets/02608927-b82c-4180-b996-03ff3dbe8445" />
 
-> Pendiente de adjuntar: captura de `mvn verify` con `RegistryControllerIT` en verde y las respuestas obtenidas con `curl`. Comandos usados:
+
 
 ```bash
 # arrancar la aplicación
